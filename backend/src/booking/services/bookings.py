@@ -1,5 +1,6 @@
 """booking rules: ticket counts, no overselling, no booking events that have started."""
 
+import logging
 import uuid
 from collections.abc import Sequence
 
@@ -10,6 +11,8 @@ from booking.domain.enums import BookingStatus
 from booking.repositories.bookings import BookingRepository
 from booking.repositories.events import EventRepository
 from booking.services.events import EventNotFoundError
+
+log = logging.getLogger(__name__)
 
 
 class InsufficientSeatsError(ConflictError):
@@ -67,7 +70,7 @@ class BookingService:
             raise self._why_reservation_failed(event_id, tickets)
 
         event = self._fresh_event(event_id)
-        return self._bookings.add(
+        booking = self._bookings.add(
             Booking(
                 user_id=user_id,
                 event_id=event.id,
@@ -78,6 +81,8 @@ class BookingService:
                 booked_at=now,
             )
         )
+        log.info("booking created id=%s user=%s event=%s tickets=%d", booking.id, user_id, event.id, tickets)
+        return booking
 
     def cancel(self, *, user_id: uuid.UUID, booking_id: uuid.UUID) -> Booking:
         """cancel the caller's own booking before its event starts and return its seats."""
@@ -94,6 +99,7 @@ class BookingService:
         if not self._bookings.mark_cancelled(booking.id, at=now):
             raise AlreadyCancelledError()
         self._events.release_seats(booking.event_id, booking.tickets)
+        log.info("booking cancelled id=%s user=%s tickets=%d", booking.id, user_id, booking.tickets)
         return self._bookings.refresh(booking)
 
     def for_user(self, user_id: uuid.UUID) -> Sequence[Booking]:
