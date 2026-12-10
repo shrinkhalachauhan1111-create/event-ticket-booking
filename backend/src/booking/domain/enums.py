@@ -14,3 +14,8 @@ class Category(StrEnum):
     SPORTS = "sports"
     THEATRE = "theatre"
     OTHER = "other"
+
+
+class BookingStatus(StrEnum):
+    CONFIRMED = "confirmed"
+    CANCELLED = "cancelled"

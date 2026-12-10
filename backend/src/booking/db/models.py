@@ -4,12 +4,12 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, String, Uuid
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Uuid
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from booking.db.base import Base
 from booking.db.types import Money, UTCDateTime, value_enum
-from booking.domain.enums import Category, Role
+from booking.domain.enums import BookingStatus, Category, Role
 
 
 def utcnow() -> datetime:
@@ -45,3 +45,26 @@ class Event(Base):
     seats_available: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class Booking(Base):
+    """a user's reservation of tickets for one event. prices are snapshots taken at booking time."""
+
+    __tablename__ = "bookings"
+    __table_args__ = (
+        CheckConstraint("tickets >= 1", name="ck_bookings_tickets_positive"),
+        Index("ix_bookings_user_booked_at", "user_id", "booked_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # cascade only matters for cancelled bookings: the service refuses to delete events with confirmed ones
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
+    tickets: Mapped[int]
+    unit_price: Mapped[Decimal] = mapped_column(Money)
+    total_price: Mapped[Decimal] = mapped_column(Money)
+    status: Mapped[BookingStatus] = mapped_column(value_enum(BookingStatus), default=BookingStatus.CONFIRMED)
+    booked_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    cancelled_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+
+    event: Mapped[Event] = relationship(lazy="joined")

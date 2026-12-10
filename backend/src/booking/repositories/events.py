@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.orm import Session
 
 from booking.db.models import Event
@@ -50,6 +50,24 @@ class EventRepository:
             query = query.where(Event.id != excluding)
         return self._session.scalar(query.limit(1)) is not None
 
+    def reserve_seats(self, event_id: uuid.UUID, tickets: int, *, now: datetime) -> bool:
+        """atomically take seats from an event that has not started. returns False if that was not possible.
+
+        a single conditional UPDATE means two concurrent bookings can never both take the last seats:
+        the database re-checks seats_available inside the write itself.
+        """
+        statement = (
+            update(Event)
+            .where(Event.id == event_id, Event.seats_available >= tickets, Event.starts_at > now)
+            .values(seats_available=Event.seats_available - tickets)
+            .execution_options(synchronize_session=False)
+        )
+        return _rowcount(self._session.execute(statement)) == 1
+
+    def refresh(self, event: Event) -> Event:
+        self._session.refresh(event)
+        return event
+
     def add(self, event: Event) -> Event:
         self._session.add(event)
         self._session.flush()
@@ -62,6 +80,11 @@ class EventRepository:
     def delete(self, event: Event) -> None:
         self._session.delete(event)
         self._session.flush()
+
+
+def _rowcount(result: object) -> int:
+    count: int = getattr(result, "rowcount", 0)
+    return count
 
 
 def _apply[T](query: Select[T], filters: EventFilters) -> Select[T]:
