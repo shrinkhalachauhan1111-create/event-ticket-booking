@@ -68,4 +68,30 @@ describe('RegisterPage', () => {
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/email/i)).toHaveAttribute('aria-invalid', 'true')
   })
+
+  test('maps server-side validation errors onto the matching fields', async () => {
+    server.use(
+      http.post('/api/auth/register', () =>
+        errorResponse(422, 'VALIDATION_ERROR', 'The request contains invalid fields.', [
+          { field: 'email', message: 'value is not a valid email address' },
+        ]),
+      ),
+    )
+    const { user } = renderApp('/register')
+
+    await fillForm(user)
+    await user.click(screen.getByRole('button', { name: /create account/i }))
+
+    expect(await screen.findByText('value is not a valid email address')).toBeInTheDocument()
+  })
+
+  test('shows unexpected failures in an alert', async () => {
+    server.use(http.post('/api/auth/register', () => HttpResponse.error()))
+    const { user } = renderApp('/register')
+
+    await fillForm(user)
+    await user.click(screen.getByRole('button', { name: /create account/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not reach the server/i)
+  })
 })
