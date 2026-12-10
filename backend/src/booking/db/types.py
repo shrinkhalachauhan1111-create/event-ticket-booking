@@ -49,10 +49,11 @@ class Money(TypeDecorator[Decimal]):
     impl = Integer
     cache_ok = True
 
-    def process_bind_param(self, value: Decimal | None, dialect: Dialect) -> int | None:
+    def process_bind_param(self, value: Decimal | int | str | None, dialect: Dialect) -> int | None:
         if value is None:
             return None
-        cents = value * 100
+        # Decimal(str(...)) accepts ints and numeric strings without ever passing through a float
+        cents = Decimal(str(value)) * 100
         if cents != cents.to_integral_value():
             raise ValueError(f"{value} has more precision than whole cents")
         return int(cents)
