@@ -1,5 +1,7 @@
 """event catalogue rules: unique codes, admin maintenance, listing and search."""
 
+import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -7,7 +9,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 
 from booking.core.clock import Clock
-from booking.core.errors import ConflictError
+from booking.core.errors import ConflictError, NotFoundError
 from booking.db.models import Event
 from booking.domain.enums import Category
 from booking.repositories.events import EventRepository
@@ -20,6 +22,15 @@ class EventCodeTakenError(ConflictError):
 
     def __init__(self, event_code: str) -> None:
         super().__init__(f"An event with code {event_code} already exists.", details={"code": event_code})
+
+
+class EventNotFoundError(NotFoundError):
+    """no event with this id."""
+
+    code = "EVENT_NOT_FOUND"
+
+    def __init__(self) -> None:
+        super().__init__("Event not found.")
 
 
 @dataclass(frozen=True)
@@ -37,6 +48,16 @@ class EventService:
     def __init__(self, events: EventRepository, clock: Clock) -> None:
         self._events = events
         self._clock = clock
+
+    def get(self, event_id: uuid.UUID) -> Event:
+        event = self._events.get(event_id)
+        if event is None:
+            raise EventNotFoundError()
+        return event
+
+    def list_upcoming(self) -> Sequence[Event]:
+        """events that have not started yet, soonest first. sold-out events are included on purpose."""
+        return self._events.upcoming(self._clock.now())
 
     def create(self, data: NewEvent) -> Event:
         code = data.code.upper()

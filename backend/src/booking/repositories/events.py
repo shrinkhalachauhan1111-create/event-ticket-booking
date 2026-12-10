@@ -1,6 +1,8 @@
 """event persistence."""
 
 import uuid
+from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -14,6 +16,10 @@ class EventRepository:
 
     def get(self, event_id: uuid.UUID) -> Event | None:
         return self._session.get(Event, event_id)
+
+    def upcoming(self, now: datetime) -> Sequence[Event]:
+        query = select(Event).where(Event.starts_at > now).order_by(Event.starts_at, Event.code)
+        return self._session.scalars(query).all()
 
     def code_exists(self, code: str, *, excluding: uuid.UUID | None = None) -> bool:
         query = select(Event.id).where(func.upper(Event.code) == code.upper())

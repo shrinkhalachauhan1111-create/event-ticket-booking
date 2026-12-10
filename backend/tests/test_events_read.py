@@ -27,9 +27,9 @@ def test_lists_only_upcoming_events_soonest_first(
 def test_an_event_drops_off_the_list_once_it_starts(
     client: TestClient, user_headers: Headers, make_event: EventFactory, clock: FakeClock
 ) -> None:
-    make_event(code="TONIGHT", starts_at=at(hours=2))
+    make_event(code="TONIGHT", starts_at=at(minutes=20))
 
-    clock.advance(timedelta(hours=2))
+    clock.advance(timedelta(minutes=20))  # within the token lifetime, so only the event has expired
 
     assert client.get(EVENTS, headers=user_headers).json() == []
 
