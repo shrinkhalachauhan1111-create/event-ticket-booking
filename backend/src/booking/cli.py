@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from pydantic import ValidationError
 
 from booking.core.errors import DomainError
+from booking.core.security import PasswordHasher
 from booking.core.settings import Settings
 from booking.db.session import build_engine, build_session_factory
 from booking.domain.enums import Role
@@ -39,7 +40,8 @@ def create_admin(settings: Settings, *, email: str, password: str, name: str) ->
     engine = build_engine(settings.database_url)
     try:
         with build_session_factory(engine).begin() as session:
-            user = AuthService(UserRepository(session)).register(
+            service = AuthService(UserRepository(session), PasswordHasher(settings.bcrypt_rounds))
+            user = service.register(
                 email=request.email, full_name=request.full_name, password=request.password, role=Role.ADMIN
             )
             print(f"created admin {user.email}")

@@ -45,6 +45,7 @@ def settings(tmp_path: Path) -> Settings:
         database_url=f"sqlite:///{tmp_path / 'test.db'}",
         jwt_secret="test-secret-that-is-long-enough-for-hs256-signing",
         jwt_expires_minutes=30,
+        bcrypt_rounds=4,  # the minimum; production uses 12. keeps the suite fast without changing behaviour
     )
 
 

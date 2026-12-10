@@ -3,7 +3,7 @@
 from sqlalchemy.exc import IntegrityError
 
 from booking.core.errors import ConflictError, UnauthorizedError
-from booking.core.security import hash_password, verify_password
+from booking.core.security import PasswordHasher
 from booking.db.models import User
 from booking.domain.enums import Role
 from booking.repositories.users import UserRepository
@@ -22,14 +22,15 @@ class InvalidCredentialsError(UnauthorizedError):
 
 
 class AuthService:
-    def __init__(self, users: UserRepository) -> None:
+    def __init__(self, users: UserRepository, hasher: PasswordHasher) -> None:
         self._users = users
+        self._hasher = hasher
 
     def register(self, *, email: str, full_name: str, password: str, role: Role = Role.USER) -> User:
         email = email.strip().lower()
         if self._users.get_by_email(email) is not None:
             raise EmailTakenError("An account with this email already exists.")
-        user = User(email=email, full_name=full_name, password_hash=hash_password(password), role=role)
+        user = User(email=email, full_name=full_name, password_hash=self._hasher.hash(password), role=role)
         try:
             return self._users.add(user)
         except IntegrityError as exc:
@@ -39,7 +40,7 @@ class AuthService:
     def authenticate(self, *, email: str, password: str) -> User:
         user = self._users.get_by_email(email)
         # always run bcrypt, even for unknown emails, so response time does not reveal which accounts exist
-        password_ok = verify_password(password, user.password_hash if user else None)
+        password_ok = self._hasher.verify(password, user.password_hash if user else None)
         if user is None or not password_ok:
             raise InvalidCredentialsError("Invalid email or password.")
         return user

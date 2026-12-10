@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from booking.core.clock import Clock
 from booking.core.errors import ForbiddenError, UnauthorizedError
+from booking.core.security import PasswordHasher
 from booking.core.tokens import InvalidTokenError, TokenService
 from booking.db.models import User
 from booking.domain.enums import Role
@@ -36,8 +37,15 @@ def get_token_service(request: Request, clock: Clock = Depends(get_clock)) -> To
     return TokenService(secret=settings.jwt_secret, expires_minutes=settings.jwt_expires_minutes, clock=clock)
 
 
-def get_auth_service(session: Session = Depends(get_session)) -> AuthService:
-    return AuthService(UserRepository(session))
+def get_password_hasher(request: Request) -> PasswordHasher:
+    hasher: PasswordHasher = request.app.state.password_hasher
+    return hasher
+
+
+def get_auth_service(
+    session: Session = Depends(get_session), hasher: PasswordHasher = Depends(get_password_hasher)
+) -> AuthService:
+    return AuthService(UserRepository(session), hasher)
 
 
 def get_event_service(session: Session = Depends(get_session), clock: Clock = Depends(get_clock)) -> EventService:

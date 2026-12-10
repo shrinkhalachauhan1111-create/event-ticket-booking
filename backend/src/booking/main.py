@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from booking.api.routers import auth, events, health
 from booking.core.clock import Clock, SystemClock
 from booking.core.errors import register_error_handlers
+from booking.core.security import PasswordHasher
 from booking.core.settings import Settings
 from booking.db.session import build_engine, build_session_factory
 
@@ -19,6 +20,8 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     engine = build_engine(settings.database_url)
     app.state.settings = settings
     app.state.clock = clock or SystemClock()
+    # built once: the hasher precomputes a dummy hash used to equalise login timing
+    app.state.password_hasher = PasswordHasher(settings.bcrypt_rounds)
     app.state.engine = engine
     app.state.session_factory = build_session_factory(engine)
 
