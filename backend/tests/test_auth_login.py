@@ -1,10 +1,11 @@
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import jwt
 import pytest
 from fastapi.testclient import TestClient
 
 from booking.core.settings import Settings
+from tests.conftest import NOW, FakeClock
 
 LOGIN = "/api/auth/login"
 ME = "/api/auth/me"
@@ -76,7 +77,7 @@ def test_tampered_tokens_are_rejected(client: TestClient) -> None:
 def test_expired_tokens_are_rejected(client: TestClient, settings: Settings) -> None:
     token = client.post(LOGIN, json=CREDENTIALS).json()["access_token"]
     claims = jwt.decode(token, options={"verify_signature": False})
-    claims["exp"] = datetime.now(UTC) - timedelta(minutes=1)
+    claims["exp"] = NOW - timedelta(seconds=1)
     expired = jwt.encode(claims, settings.jwt_secret, algorithm="HS256")
 
     response = client.get(ME, headers={"Authorization": f"Bearer {expired}"})
@@ -86,7 +87,7 @@ def test_expired_tokens_are_rejected(client: TestClient, settings: Settings) -> 
 
 def test_tokens_for_deleted_users_are_rejected(client: TestClient, settings: Settings) -> None:
     ghost = jwt.encode(
-        {"sub": "00000000-0000-0000-0000-000000000000", "role": "user", "exp": datetime.now(UTC) + timedelta(hours=1)},
+        {"sub": "00000000-0000-0000-0000-000000000000", "role": "user", "exp": NOW + timedelta(hours=1)},
         settings.jwt_secret,
         algorithm="HS256",
     )
@@ -94,3 +95,14 @@ def test_tokens_for_deleted_users_are_rejected(client: TestClient, settings: Set
     response = client.get(ME, headers={"Authorization": f"Bearer {ghost}"})
 
     assert response.status_code == 401
+
+
+@pytest.mark.usefixtures("registered")
+def test_tokens_expire_after_their_lifetime(client: TestClient, clock: FakeClock, settings: Settings) -> None:
+    token = client.post(LOGIN, json=CREDENTIALS).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get(ME, headers=headers).status_code == 200
+
+    clock.advance(timedelta(minutes=settings.jwt_expires_minutes))
+
+    assert client.get(ME, headers=headers).status_code == 401

@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI
 
-from booking.api.routers import auth, health
+from booking.api.routers import auth, events, health
 from booking.core.clock import Clock, SystemClock
 from booking.core.errors import register_error_handlers
 from booking.core.settings import Settings
@@ -25,4 +25,5 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(events.router, prefix=API_PREFIX)
     return app

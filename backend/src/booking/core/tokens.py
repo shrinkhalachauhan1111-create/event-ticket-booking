@@ -35,7 +35,15 @@ class TokenService:
 
     def decode(self, token: str) -> TokenClaims:
         try:
-            claims = jwt.decode(token, self._secret, algorithms=[ALGORITHM], options={"require": ["sub", "exp"]})
+            # pyjwt would check exp/iat against the wall clock; we check them against the injected clock instead
+            claims = jwt.decode(
+                token,
+                self._secret,
+                algorithms=[ALGORITHM],
+                options={"require": ["sub", "exp"], "verify_exp": False, "verify_iat": False},
+            )
+            if int(claims["exp"]) <= self._clock.now().timestamp():
+                raise InvalidTokenError("token has expired")
             return TokenClaims(user_id=uuid.UUID(claims["sub"]), role=Role(claims.get("role", Role.USER)))
-        except (jwt.PyJWTError, ValueError) as exc:
+        except (jwt.PyJWTError, ValueError, TypeError) as exc:
             raise InvalidTokenError(str(exc)) from exc

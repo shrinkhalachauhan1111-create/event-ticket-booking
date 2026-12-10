@@ -1,0 +1,58 @@
+"""event catalogue rules: unique codes, admin maintenance, listing and search."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy.exc import IntegrityError
+
+from booking.core.clock import Clock
+from booking.core.errors import ConflictError
+from booking.db.models import Event
+from booking.domain.enums import Category
+from booking.repositories.events import EventRepository
+
+
+class EventCodeTakenError(ConflictError):
+    """another event already uses this code."""
+
+    code = "EVENT_CODE_TAKEN"
+
+    def __init__(self, event_code: str) -> None:
+        super().__init__(f"An event with code {event_code} already exists.", details={"code": event_code})
+
+
+@dataclass(frozen=True)
+class NewEvent:
+    code: str
+    name: str
+    venue: str
+    category: Category
+    starts_at: datetime
+    price: Decimal
+    seats_available: int
+
+
+class EventService:
+    def __init__(self, events: EventRepository, clock: Clock) -> None:
+        self._events = events
+        self._clock = clock
+
+    def create(self, data: NewEvent) -> Event:
+        code = data.code.upper()
+        if self._events.code_exists(code):
+            raise EventCodeTakenError(code)
+        event = Event(
+            code=code,
+            name=data.name,
+            venue=data.venue,
+            category=data.category,
+            starts_at=data.starts_at,
+            price=data.price,
+            seats_available=data.seats_available,
+        )
+        try:
+            return self._events.add(event)
+        except IntegrityError as exc:
+            # a concurrent create can slip past the check; the unique index is the real guarantee
+            raise EventCodeTakenError(code) from exc

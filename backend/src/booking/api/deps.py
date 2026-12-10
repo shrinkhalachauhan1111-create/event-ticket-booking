@@ -11,8 +11,10 @@ from booking.core.errors import ForbiddenError, UnauthorizedError
 from booking.core.tokens import InvalidTokenError, TokenService
 from booking.db.models import User
 from booking.domain.enums import Role
+from booking.repositories.events import EventRepository
 from booking.repositories.users import UserRepository
 from booking.services.auth import AuthService
+from booking.services.events import EventService
 
 # auto_error=False so a missing header goes through our error contract instead of fastapi's default
 _bearer = HTTPBearer(auto_error=False)
@@ -36,6 +38,10 @@ def get_token_service(request: Request, clock: Clock = Depends(get_clock)) -> To
 
 def get_auth_service(session: Session = Depends(get_session)) -> AuthService:
     return AuthService(UserRepository(session))
+
+
+def get_event_service(session: Session = Depends(get_session), clock: Clock = Depends(get_clock)) -> EventService:
+    return EventService(EventRepository(session), clock)
 
 
 def get_current_user(
