@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+/* design tokens. components use these semantic names, so light/dark is decided in one place. */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f7f7fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f2f7;
+  --color-ink: #12131a;
+  --color-ink-muted: #5b5f73;
+  --color-line: #e4e6ef;
+  --color-brand: #4f46e5;
+  --color-brand-strong: #4338ca;
+  --color-brand-soft: #eef0ff;
+  --color-success: #0f8a5f;
+  --color-success-soft: #e7f7f0;
+  --color-danger: #d92d48;
+  --color-danger-soft: #fdecef;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3e2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #0c0d12;
+    --color-surface: #15161e;
+    --color-surface-muted: #1d1f2a;
+    --color-ink: #f2f3f8;
+    --color-ink-muted: #a3a7bb;
+    --color-line: #2a2d3b;
+    --color-brand: #818cf8;
+    --color-brand-strong: #a5b4fc;
+    --color-brand-soft: #1e1f3d;
+    --color-success: #34d399;
+    --color-success-soft: #0f2a22;
+    --color-danger: #f87189;
+    --color-danger-soft: #34151c;
+    --color-warning: #fbbf24;
+    --color-warning-soft: #2f230d;
+  }
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  @apply bg-canvas text-ink font-sans antialiased;
+}
+
+/* visible focus for keyboard users everywhere, without outlines on mouse clicks */
+:focus-visible {
+  @apply outline-brand outline-2 outline-offset-2;
+}

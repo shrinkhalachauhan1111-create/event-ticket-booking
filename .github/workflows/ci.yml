@@ -50,6 +50,39 @@ jobs:
             backend/coverage.xml
             backend/htmlcov/
 
+  frontend:
+    name: frontend (lint, types, tests, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: install
+        run: npm ci
+      - name: oxlint
+        run: npm run lint
+      - name: prettier
+        run: npm run format:check
+      - name: typecheck
+        run: npm run typecheck
+      - name: vitest with coverage
+        run: npm run test:coverage
+      - name: build
+        run: npm run build
+      - name: upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+
   security:
     name: security (deps, secrets)
     runs-on: ubuntu-24.04
@@ -69,6 +102,12 @@ jobs:
       - name: pip-audit
         working-directory: backend
         run: uv sync --locked && uv run pip-audit --skip-editable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: npm audit
+        working-directory: frontend
+        run: npm audit --audit-level=high
       - name: gitleaks
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
