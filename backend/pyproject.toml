@@ -1,0 +1,63 @@
+[project]
+name = "booking"
+version = "0.1.0"
+description = "Event ticket booking api: events, search, bookings and cancellations behind jwt auth."
+authors = [{ name = "Shrinkhala Chauhan" }]
+license = "MIT"
+requires-python = ">=3.12"
+# pinned exactly so local, ci and reviewers resolve the same versions
+dependencies = [
+    "alembic==1.20.1",
+    "bcrypt==5.1.0",
+    "email-validator==2.4.0",
+    "fastapi==0.166.0",
+    "pydantic-settings==2.16.4",
+    "pyjwt==2.15.1",
+    "sqlalchemy==2.1.10",
+    "uvicorn[standard]==0.56.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx==0.29.0",
+    "hypothesis==6.170.40",
+    "mypy==2.4.1",
+    "pip-audit==2.10.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.7",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "BLE", "RUF"]
+# fastapi declares dependencies as call defaults (Depends(...)) by design
+ignore = ["B008"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["booking"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = false
+exclude_also = ["raise NotImplementedError", "\\.\\.\\.", "if __name__ == .__main__.:"]
