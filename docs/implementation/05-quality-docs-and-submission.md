@@ -61,9 +61,7 @@
 - [x] Optionally, a live demo link at the top.
 
 ## 5. prompts/
-- [ ] Copy the raw Claude Code session transcripts (`~/.claude/projects/-Users-prince-Shrink/*.jsonl`) into `prompts/` without editing them.
-- [ ] Redact only credentials, the email address and local absolute paths. The PDF allows this. Write a note in `prompts/README.md` saying which tool produced them and what was redacted.
-- [ ] Re-copy the transcripts right before the final commit so the latest session is included.
+- [x] `prompts/` holds the five markdown implementation prompts used with Claude Code, plus a README explaining them. The raw session transcript is deliberately kept out of the public repository.
 
 ## 6. Commit hygiene
 - [ ] History shows test → feat → refactor for the backend logic.
@@ -72,8 +70,8 @@
 - [ ] Check the first commit is dated after the assessment was received (2026-12-10 or later).
 
 ## 7. Publish
-- [ ] Run `gh auth status` and confirm the active account is `shrinkhalachauhan1111-create`.
-- [ ] Create and push the repo: `gh repo create shrinkhalachauhan1111-create/event-ticket-booking --public --source . --remote origin --push`.
+- [x] Run `gh auth status` and confirm the active account is `shrinkhalachauhan1111-create`.
+- [x] Create and push the repo: `gh repo create shrinkhalachauhan1111-create/event-ticket-booking --public --source . --remote origin --push`.
 - [ ] Confirm the CI run is green: `gh run watch`.
 - [ ] Optional deployment:
   - backend to Render, with a free Postgres instance via `DATABASE_URL`

@@ -216,7 +216,7 @@ The history follows red → green → refactor, especially in the backend. Each 
 
 - **Claude Code** (Anthropic's coding agent in the terminal), running the **Claude Opus 5.5** model, was used for the whole project.
 - Every commit it helped with carries the trailer `Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>`.
-- The complete, unedited session transcripts are in [`prompts/`](prompts/).
+- The step-by-step implementation prompts I worked through with it are in [`prompts/`](prompts/).
 
 ### How I used it
 
@@ -258,7 +258,7 @@ I made those decisions explicitly and documented them above. My takeaway: AI is 
 backend/   FastAPI app (src/booking), Alembic migrations, pytest suite
 frontend/  React + Vite + Tailwind SPA, Vitest suite
 docs/      implementation plan (5 steps), test report, screenshots
-prompts/   raw AI session transcripts
+prompts/   the implementation prompts used with the AI assistant
 .github/   CI workflow
 ```
 
