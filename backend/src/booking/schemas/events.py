@@ -127,3 +127,8 @@ class EventUpdate(BaseModel):
 
     def changes(self) -> dict[str, Any]:
         return self.model_dump(exclude_unset=True)
+
+
+class AddSeatsRequest(BaseModel):
+    # strict: "10", 2.5 and true are rejected rather than coerced into a seat count
+    seats: int = Field(strict=True, ge=1, description="Whole number of seats to add, at least 1.")

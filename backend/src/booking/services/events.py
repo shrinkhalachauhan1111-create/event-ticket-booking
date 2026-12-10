@@ -34,6 +34,15 @@ class EventNotFoundError(NotFoundError):
         super().__init__("Event not found.")
 
 
+class EventHasBookingsError(ConflictError):
+    """the event still has confirmed bookings."""
+
+    code = "EVENT_HAS_BOOKINGS"
+
+    def __init__(self) -> None:
+        super().__init__("This event has confirmed bookings; cancel them before deleting the event.")
+
+
 @dataclass(frozen=True)
 class NewEvent:
     code: str
@@ -98,5 +107,14 @@ class EventService:
         except IntegrityError as exc:
             raise EventCodeTakenError(event.code) from exc
 
+    def add_seats(self, event_id: uuid.UUID, seats: int) -> Event:
+        event = self.get(event_id)
+        self._events.release_seats(event.id, seats)
+        return self._events.refresh(event)
+
     def delete(self, event_id: uuid.UUID) -> None:
-        self._events.delete(self.get(event_id))
+        """delete an event. refused while confirmed bookings exist, so nobody's tickets silently vanish."""
+        event = self.get(event_id)
+        if self._events.has_confirmed_bookings(event.id):
+            raise EventHasBookingsError()
+        self._events.delete(event)

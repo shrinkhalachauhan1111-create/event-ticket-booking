@@ -6,7 +6,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from booking.api.deps import get_current_user, get_event_service, require_admin
-from booking.schemas.events import EventCreate, EventOut, EventPage, EventSearchParams, EventUpdate
+from booking.schemas.events import (
+    AddSeatsRequest,
+    EventCreate,
+    EventOut,
+    EventPage,
+    EventSearchParams,
+    EventUpdate,
+)
 from booking.services.events import EventService, NewEvent
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -70,3 +77,15 @@ def update_event(
 )
 def delete_event(event_id: uuid.UUID, service: EventService = Depends(get_event_service)) -> None:
     service.delete(event_id)
+
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventOut,
+    dependencies=[Depends(require_admin)],
+    summary="Add seats to an event (admin)",
+)
+def add_seats(
+    event_id: uuid.UUID, payload: AddSeatsRequest, service: EventService = Depends(get_event_service)
+) -> EventOut:
+    return EventOut.model_validate(service.add_seats(event_id, payload.seats))

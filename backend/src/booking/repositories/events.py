@@ -9,8 +9,8 @@ from decimal import Decimal
 from sqlalchemy import Select, func, select, update
 from sqlalchemy.orm import Session
 
-from booking.db.models import Event
-from booking.domain.enums import Category
+from booking.db.models import Booking, Event
+from booking.domain.enums import BookingStatus, Category
 
 
 @dataclass(frozen=True)
@@ -73,6 +73,10 @@ class EventRepository:
             .execution_options(synchronize_session=False)
         )
         self._session.execute(statement)
+
+    def has_confirmed_bookings(self, event_id: uuid.UUID) -> bool:
+        query = select(Booking.id).where(Booking.event_id == event_id, Booking.status == BookingStatus.CONFIRMED)
+        return self._session.scalar(query.limit(1)) is not None
 
     def refresh(self, event: Event) -> Event:
         self._session.refresh(event)
