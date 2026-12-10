@@ -36,3 +36,32 @@ def test_create_admin_enforces_the_password_rules(settings: Settings, capsys: py
 
     assert exit_code == 2
     assert "password" in capsys.readouterr().err
+
+
+def test_seed_creates_demo_accounts_and_a_varied_catalogue(client: TestClient, settings: Settings) -> None:
+    assert main(["seed"], settings=settings) == 0
+
+    admin = client.post("/api/auth/login", json={"email": "admin@demo.dev", "password": "admin1234"}).json()
+    user = client.post("/api/auth/login", json={"email": "user@demo.dev", "password": "user1234"}).json()
+    assert admin["user"]["role"] == "admin"
+    assert user["user"]["role"] == "user"
+
+    headers = {"Authorization": f"Bearer {user['access_token']}"}
+    events = client.get("/api/events/search", params={"limit": 100}, headers=headers).json()["items"]
+    assert len(events) >= 10
+    assert {event["category"] for event in events} == {"concert", "conference", "sports", "theatre", "other"}
+    assert any(event["seats_available"] == 0 for event in events)  # a sold-out event to show the disabled button
+
+
+def test_seed_can_run_twice_without_duplicating(client: TestClient, settings: Settings) -> None:
+    main(["seed"], settings=settings)
+
+    assert main(["seed"], settings=settings) == 0
+
+    token = client.post("/api/auth/login", json={"email": "user@demo.dev", "password": "user1234"}).json()
+    headers = {"Authorization": f"Bearer {token['access_token']}"}
+    codes = [
+        event["code"]
+        for event in client.get("/api/events/search", params={"limit": 100}, headers=headers).json()["items"]
+    ]
+    assert len(codes) == len(set(codes))
