@@ -3,12 +3,12 @@ import { Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
 import type { Event } from '../../api/types'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
+import { errorMessage } from '../../lib/errors'
 import { formatDateTime, formatPrice } from '../../lib/format'
 import { multiplyPrice } from '../../lib/money'
 import { maxTickets } from './eventRules'
@@ -33,12 +33,7 @@ export function BookDialog({ event, onClose }: { event: Event; onClose: () => vo
     },
   })
 
-  const error =
-    booking.error instanceof ApiError
-      ? booking.error.message
-      : booking.error
-        ? 'Booking failed.'
-        : null
+  const error = errorMessage(booking.error, 'Booking failed. Please try again.')
 
   return (
     <Dialog

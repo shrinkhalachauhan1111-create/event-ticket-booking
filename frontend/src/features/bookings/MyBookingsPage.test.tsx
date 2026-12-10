@@ -31,6 +31,12 @@ const CANCELLED = makeBooking({
   event: { ...makeBooking().event, name: 'Dropped Gig' },
 })
 
+function cancelButtonFor(name: string) {
+  return within(screen.getByRole('article', { name })).queryByRole('button', {
+    name: /cancel booking/i,
+  })
+}
+
 describe('MyBookingsPage', () => {
   test('lists my bookings with tickets, total and status', async () => {
     serveBookings([ACTIVE, CANCELLED])
@@ -49,15 +55,10 @@ describe('MyBookingsPage', () => {
     serveBookings([ACTIVE, PAST, CANCELLED])
     renderApp('/bookings', { as: makeUser() })
 
-    const cancelFor = (name: string) =>
-      within(screen.getByRole('article', { name })).queryByRole('button', {
-        name: /cancel booking/i,
-      })
-
     await screen.findByRole('article', { name: 'Jazz Night' })
-    expect(cancelFor('Jazz Night')).toBeInTheDocument()
-    expect(cancelFor('Old Show')).not.toBeInTheDocument()
-    expect(cancelFor('Dropped Gig')).not.toBeInTheDocument()
+    expect(cancelButtonFor('Jazz Night')).toBeInTheDocument()
+    expect(cancelButtonFor('Old Show')).not.toBeInTheDocument()
+    expect(cancelButtonFor('Dropped Gig')).not.toBeInTheDocument()
   })
 
   test('cancels after confirmation and shows the new status', async () => {
