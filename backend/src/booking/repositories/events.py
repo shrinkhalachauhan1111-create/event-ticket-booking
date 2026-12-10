@@ -44,6 +44,9 @@ class EventRepository:
     def count(self, filters: EventFilters) -> int:
         return self._session.scalar(_apply(select(func.count(Event.id)), filters)) or 0
 
+    def ids_by_code(self, codes: Sequence[str]) -> list[uuid.UUID]:
+        return list(self._session.scalars(select(Event.id).where(Event.code.in_([c.upper() for c in codes]))))
+
     def code_exists(self, code: str, *, excluding: uuid.UUID | None = None) -> bool:
         query = select(Event.id).where(func.upper(Event.code) == code.upper())
         if excluding is not None:
