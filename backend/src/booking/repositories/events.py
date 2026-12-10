@@ -64,6 +64,16 @@ class EventRepository:
         )
         return _rowcount(self._session.execute(statement)) == 1
 
+    def release_seats(self, event_id: uuid.UUID, seats: int) -> None:
+        """give seats back (cancellation, admin top-up) with a relative update, safe under concurrency."""
+        statement = (
+            update(Event)
+            .where(Event.id == event_id)
+            .values(seats_available=Event.seats_available + seats)
+            .execution_options(synchronize_session=False)
+        )
+        self._session.execute(statement)
+
     def refresh(self, event: Event) -> Event:
         self._session.refresh(event)
         return event

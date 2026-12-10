@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Sequence
 
 from booking.core.clock import Clock
-from booking.core.errors import ConflictError
+from booking.core.errors import ConflictError, NotFoundError
 from booking.db.models import Booking, Event
 from booking.domain.enums import BookingStatus
 from booking.repositories.bookings import BookingRepository
@@ -31,6 +31,24 @@ class EventStartedError(ConflictError):
 
     def __init__(self) -> None:
         super().__init__("This event has already started.")
+
+
+class BookingNotFoundError(NotFoundError):
+    """no booking with this id belongs to the caller."""
+
+    code = "BOOKING_NOT_FOUND"
+
+    def __init__(self) -> None:
+        super().__init__("Booking not found.")
+
+
+class AlreadyCancelledError(ConflictError):
+    """the booking was already cancelled."""
+
+    code = "ALREADY_CANCELLED"
+
+    def __init__(self) -> None:
+        super().__init__("This booking has already been cancelled.")
 
 
 class BookingService:
@@ -60,6 +78,23 @@ class BookingService:
                 booked_at=now,
             )
         )
+
+    def cancel(self, *, user_id: uuid.UUID, booking_id: uuid.UUID) -> Booking:
+        """cancel the caller's own booking before its event starts and return its seats."""
+        booking = self._bookings.get_for_user(booking_id, user_id)
+        if booking is None:
+            # someone else's booking looks exactly like a missing one, so ids cannot be probed
+            raise BookingNotFoundError()
+        if booking.status is BookingStatus.CANCELLED:
+            raise AlreadyCancelledError()
+        now = self._clock.now()
+        if booking.event.starts_at <= now:
+            raise EventStartedError()
+        # guarded update: of two concurrent cancels only one flips the status, so seats return exactly once
+        if not self._bookings.mark_cancelled(booking.id, at=now):
+            raise AlreadyCancelledError()
+        self._events.release_seats(booking.event_id, booking.tickets)
+        return self._bookings.refresh(booking)
 
     def for_user(self, user_id: uuid.UUID) -> Sequence[Booking]:
         return self._bookings.for_user(user_id)
