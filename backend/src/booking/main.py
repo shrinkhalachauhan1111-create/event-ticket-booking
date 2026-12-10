@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from booking.api.routers import auth, health
+from booking.core.clock import Clock, SystemClock
 from booking.core.errors import register_error_handlers
 from booking.core.settings import Settings
 from booking.db.session import build_engine, build_session_factory
@@ -10,13 +11,14 @@ from booking.db.session import build_engine, build_session_factory
 API_PREFIX = "/api"
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """build a fresh app; a factory keeps tests isolated from each other."""
+def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
+    """build a fresh app; a factory keeps tests isolated and lets them inject settings and a clock."""
     settings = settings or Settings()
     app = FastAPI(title="Event Ticket Booking API", version="0.1.0")
 
     engine = build_engine(settings.database_url)
     app.state.settings = settings
+    app.state.clock = clock or SystemClock()
     app.state.engine = engine
     app.state.session_factory = build_session_factory(engine)
 
