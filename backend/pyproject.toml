@@ -23,7 +23,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx==0.29.0",
+    "httpx2==2.18.1",
     "hypothesis==6.170.40",
     "mypy==2.4.1",
     "pip-audit==2.10.1",
@@ -41,6 +41,9 @@ src = ["src", "tests"]
 select = ["E", "W", "F", "I", "B", "UP", "BLE", "RUF"]
 # fastapi declares dependencies as call defaults (Depends(...)) by design
 ignore = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["booking"]
 
 [tool.mypy]
 strict = true
