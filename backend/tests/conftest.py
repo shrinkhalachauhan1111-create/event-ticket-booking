@@ -11,6 +11,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from booking.core.settings import Settings
+from booking.db import models  # noqa: F401  (registers tables on Base.metadata)
+from booking.db.base import Base
 from booking.main import create_app
 
 
@@ -26,5 +28,9 @@ def settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def client(settings: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(settings)) as test_client:
+    app = create_app(settings)
+    # tests build the schema straight from the models; real deployments run alembic migrations
+    Base.metadata.create_all(app.state.engine)
+    with TestClient(app) as test_client:
         yield test_client
+    app.state.engine.dispose()
