@@ -9,5 +9,11 @@ test('formats prices as rupees without float artefacts', () => {
 })
 
 test('formats an iso instant in the given time zone', () => {
-  expect(formatDateTime('2027-01-15T14:30:00Z', 'Asia/Kolkata')).toBe('Fri, 15 Jan 2027, 8:00 pm')
+  // punctuation comes from the runtime's icu data, so assert the parts rather than exact commas
+  const text = formatDateTime('2027-01-15T14:30:00Z', 'Asia/Kolkata')
+
+  expect(text).toMatch(/^Fri/)
+  expect(text).toMatch(/15 Jan/)
+  expect(text).toMatch(/2027/)
+  expect(text).toMatch(/8:00\spm/i) // 14:30 utc is 20:00 in india
 })
