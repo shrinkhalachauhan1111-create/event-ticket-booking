@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 
@@ -12,7 +12,7 @@ from booking.core.clock import Clock
 from booking.core.errors import ConflictError, NotFoundError
 from booking.db.models import Event
 from booking.domain.enums import Category
-from booking.repositories.events import EventRepository
+from booking.repositories.events import EventFilters, EventRepository
 
 
 class EventCodeTakenError(ConflictError):
@@ -57,7 +57,12 @@ class EventService:
 
     def list_upcoming(self) -> Sequence[Event]:
         """events that have not started yet, soonest first. sold-out events are included on purpose."""
-        return self._events.upcoming(self._clock.now())
+        return self._events.find(EventFilters(starts_after=self._clock.now()))
+
+    def search(self, filters: EventFilters, *, limit: int, offset: int) -> tuple[Sequence[Event], int]:
+        """search upcoming events only: past events cannot be booked, so they are never useful results."""
+        upcoming = replace(filters, starts_after=self._clock.now())
+        return self._events.find(upcoming, limit=limit, offset=offset), self._events.count(upcoming)
 
     def create(self, data: NewEvent) -> Event:
         code = data.code.upper()

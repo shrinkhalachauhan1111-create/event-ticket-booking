@@ -2,12 +2,32 @@
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from booking.db.models import Event
+from booking.domain.enums import Category
+
+
+@dataclass(frozen=True)
+class EventFilters:
+    """criteria for finding events. every field is optional and they combine with AND.
+
+    new criteria are added here and in _apply without touching callers.
+    """
+
+    starts_after: datetime | None = None
+    starts_before: datetime | None = None
+    starts_from: datetime | None = None
+    text: str | None = None
+    venue: str | None = None
+    category: Category | None = None
+    price_min: Decimal | None = None
+    price_max: Decimal | None = None
 
 
 class EventRepository:
@@ -17,9 +37,12 @@ class EventRepository:
     def get(self, event_id: uuid.UUID) -> Event | None:
         return self._session.get(Event, event_id)
 
-    def upcoming(self, now: datetime) -> Sequence[Event]:
-        query = select(Event).where(Event.starts_at > now).order_by(Event.starts_at, Event.code)
+    def find(self, filters: EventFilters, *, limit: int | None = None, offset: int = 0) -> Sequence[Event]:
+        query = _apply(select(Event), filters).order_by(Event.starts_at, Event.code).offset(offset).limit(limit)
         return self._session.scalars(query).all()
+
+    def count(self, filters: EventFilters) -> int:
+        return self._session.scalar(_apply(select(func.count(Event.id)), filters)) or 0
 
     def code_exists(self, code: str, *, excluding: uuid.UUID | None = None) -> bool:
         query = select(Event.id).where(func.upper(Event.code) == code.upper())
@@ -31,3 +54,24 @@ class EventRepository:
         self._session.add(event)
         self._session.flush()
         return event
+
+
+def _apply[T](query: Select[T], filters: EventFilters) -> Select[T]:
+    if filters.starts_after is not None:
+        query = query.where(Event.starts_at > filters.starts_after)
+    if filters.starts_from is not None:
+        query = query.where(Event.starts_at >= filters.starts_from)
+    if filters.starts_before is not None:
+        query = query.where(Event.starts_at < filters.starts_before)
+    if filters.text:
+        # autoescape so a user typing "%" or "_" searches for those characters literally
+        query = query.where(func.lower(Event.name).contains(filters.text.lower(), autoescape=True))
+    if filters.venue:
+        query = query.where(func.lower(Event.venue).contains(filters.venue.lower(), autoescape=True))
+    if filters.category is not None:
+        query = query.where(Event.category == filters.category)
+    if filters.price_min is not None:
+        query = query.where(Event.price >= filters.price_min)
+    if filters.price_max is not None:
+        query = query.where(Event.price <= filters.price_max)
+    return query

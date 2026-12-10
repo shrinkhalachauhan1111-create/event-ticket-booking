@@ -1,11 +1,12 @@
 """event catalogue endpoints. every route needs a logged-in user; writes need an admin."""
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from booking.api.deps import get_current_user, get_event_service, require_admin
-from booking.schemas.events import EventCreate, EventOut
+from booking.schemas.events import EventCreate, EventOut, EventPage, EventSearchParams
 from booking.services.events import EventService, NewEvent
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -30,6 +31,20 @@ def list_events(service: EventService = Depends(get_event_service)) -> list[Even
 )
 def create_event(payload: EventCreate, service: EventService = Depends(get_event_service)) -> EventOut:
     return EventOut.model_validate(service.create(NewEvent(**payload.model_dump())))
+
+
+# declared before /{event_id} so "search" is not parsed as an event id
+@router.get("/search", response_model=EventPage, dependencies=[Depends(get_current_user)], summary="Search events")
+def search_events(
+    params: Annotated[EventSearchParams, Query()], service: EventService = Depends(get_event_service)
+) -> EventPage:
+    events, total = service.search(params.to_filters(), limit=params.limit, offset=params.offset)
+    return EventPage(
+        items=[EventOut.model_validate(event) for event in events],
+        total=total,
+        limit=params.limit,
+        offset=params.offset,
+    )
 
 
 @router.get("/{event_id}", response_model=EventOut, dependencies=[Depends(get_current_user)], summary="One event")
