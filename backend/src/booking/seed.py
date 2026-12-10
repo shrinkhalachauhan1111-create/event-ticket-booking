@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -18,6 +19,8 @@ from booking.services.events import EventService, NewEvent
 
 DEMO_ADMIN = ("admin@demo.dev", "admin1234", "Demo Admin")
 DEMO_USER = ("user@demo.dev", "user1234", "Demo User")
+# the demo venues are in india, so start hours are local evening times, stored as utc like everything else
+VENUE_TZ = ZoneInfo("Asia/Kolkata")
 
 
 @dataclass(frozen=True)
@@ -73,8 +76,8 @@ def seed(factory: sessionmaker[Session], hasher: PasswordHasher, clock: Clock) -
         for demo in CATALOGUE:
             if EventRepository(session).code_exists(demo.code):
                 continue
-            day = now.date() + timedelta(days=demo.days_ahead)
-            starts = datetime.combine(day, time(demo.hour), tzinfo=now.tzinfo)
+            day = now.astimezone(VENUE_TZ).date() + timedelta(days=demo.days_ahead)
+            starts = datetime.combine(day, time(demo.hour), tzinfo=VENUE_TZ)
             events.create(
                 NewEvent(demo.code, demo.name, demo.venue, demo.category, starts, Decimal(demo.price), demo.seats)
             )
