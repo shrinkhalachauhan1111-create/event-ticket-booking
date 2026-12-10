@@ -3,10 +3,10 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from booking.api.deps import get_current_user, get_event_service, require_admin
-from booking.schemas.events import EventCreate, EventOut, EventPage, EventSearchParams
+from booking.schemas.events import EventCreate, EventOut, EventPage, EventSearchParams, EventUpdate
 from booking.services.events import EventService, NewEvent
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -50,3 +50,23 @@ def search_events(
 @router.get("/{event_id}", response_model=EventOut, dependencies=[Depends(get_current_user)], summary="One event")
 def get_event(event_id: uuid.UUID, service: EventService = Depends(get_event_service)) -> EventOut:
     return EventOut.model_validate(service.get(event_id))
+
+
+@router.put(
+    "/{event_id}", response_model=EventOut, dependencies=[Depends(require_admin)], summary="Update an event (admin)"
+)
+def update_event(
+    event_id: uuid.UUID, payload: EventUpdate, service: EventService = Depends(get_event_service)
+) -> EventOut:
+    return EventOut.model_validate(service.update(event_id, payload.changes()))
+
+
+@router.delete(
+    "/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    dependencies=[Depends(require_admin)],
+    summary="Delete an event (admin)",
+)
+def delete_event(event_id: uuid.UUID, service: EventService = Depends(get_event_service)) -> None:
+    service.delete(event_id)

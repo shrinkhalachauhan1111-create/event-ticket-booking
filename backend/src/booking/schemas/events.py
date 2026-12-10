@@ -3,9 +3,18 @@
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, ValidationInfo, field_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from booking.domain.enums import Category
 from booking.repositories.events import EventFilters
@@ -92,3 +101,29 @@ class EventPage(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class EventUpdate(BaseModel):
+    """partial update: send only the fields that change. seats are deliberately absent (see add-seats)."""
+
+    # forbid unknown fields so a client trying to set seats_available gets a clear error, not a silent no-op
+    model_config = ConfigDict(extra="forbid")
+
+    code: EventCode | None = None
+    name: Label | None = None
+    venue: Label | None = None
+    category: Category | None = None
+    starts_at: AwareDatetime | None = None
+    price: Price | None = None
+
+    @model_validator(mode="after")
+    def has_changes_and_no_nulls(self) -> "EventUpdate":
+        if not self.model_fields_set:
+            raise ValueError("send at least one field to update")
+        nulls = sorted(name for name in self.model_fields_set if getattr(self, name) is None)
+        if nulls:
+            raise ValueError(f"fields cannot be null: {', '.join(nulls)}")
+        return self
+
+    def changes(self) -> dict[str, Any]:
+        return self.model_dump(exclude_unset=True)

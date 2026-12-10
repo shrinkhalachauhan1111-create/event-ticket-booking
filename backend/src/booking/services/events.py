@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 
@@ -82,3 +83,20 @@ class EventService:
         except IntegrityError as exc:
             # a concurrent create can slip past the check; the unique index is the real guarantee
             raise EventCodeTakenError(code) from exc
+
+    def update(self, event_id: uuid.UUID, changes: dict[str, Any]) -> Event:
+        """apply a partial update. seats are not updatable here; they move only via bookings and add-seats."""
+        event = self.get(event_id)
+        if "code" in changes:
+            changes = {**changes, "code": changes["code"].upper()}
+            if self._events.code_exists(changes["code"], excluding=event.id):
+                raise EventCodeTakenError(changes["code"])
+        for field, value in changes.items():
+            setattr(event, field, value)
+        try:
+            return self._events.save(event)
+        except IntegrityError as exc:
+            raise EventCodeTakenError(event.code) from exc
+
+    def delete(self, event_id: uuid.UUID) -> None:
+        self._events.delete(self.get(event_id))

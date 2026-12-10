@@ -55,6 +55,14 @@ class EventRepository:
         self._session.flush()
         return event
 
+    def save(self, event: Event) -> Event:
+        self._session.flush()
+        return event
+
+    def delete(self, event: Event) -> None:
+        self._session.delete(event)
+        self._session.flush()
+
 
 def _apply[T](query: Select[T], filters: EventFilters) -> Select[T]:
     if filters.starts_after is not None:
