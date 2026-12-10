@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from booking.api.routers import auth, health
+from booking.core.errors import register_error_handlers
 from booking.core.settings import Settings
 from booking.db.session import build_engine, build_session_factory
 
@@ -19,6 +20,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = build_session_factory(engine)
 
+    register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
     return app
