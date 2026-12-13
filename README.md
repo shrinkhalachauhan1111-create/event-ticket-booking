@@ -1,5 +1,13 @@
 # Ticketly: Event Ticket Booking System
 
+## Live demo
+
+- **Frontend:** [Open Ticketly](https://ticketly-shrinkhala.onrender.com)
+- **Backend API:** [Swagger documentation](https://ticketly-api-izuh.onrender.com/docs)
+- **API health:** [Health check](https://ticketly-api-izuh.onrender.com/api/health)
+
+This is a public demo hosted on Render's free tier. The backend may take time to start after inactivity, and SQLite data may reset on restart or redeployment. Use dummy data only.
+
 A full-stack event ticket booking app built test-first for the Incubyte TDD kata.
 
 Users register, browse and search upcoming concerts, conferences, matches and plays, book tickets, and cancel their bookings before an event starts. Admins create, edit and delete events and add seats.
